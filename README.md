@@ -70,30 +70,6 @@ SQL, data preparation in Alteryx and dashboards in Tableau to turn numbers into 
 
 <p align="center">═══════════ ✦ ᚱ ᚢ ᚾ ᛖ ✦ ═══════════</p>
 
-## <img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Objects/Shield.png" width="32" /> Quest Log
-
-### ⚔️ Active Quest
-> **ColMatcher: The Scholar's Road**
-> Help young students find the universities they can truly enter and afford. Grades (actual or foretold) are judged against entry requirements, the full cost of the journey is counted in their own coin, and foundation or diploma paths are revealed when the main gate is closed.
-> *Progress: gathering intel from the townsfolk (survey and interviews) ▰▰▰▱▱▱▱▱▱▱*
-
-### ✅ Completed Quests
-
-<p align="center">
-<img src="https://img.shields.io/badge/REQUIREMENTS_MODEL-92%2F100-c8862a?style=for-the-badge&labelColor=1a1b1d" />
-<img src="https://img.shields.io/badge/USER_REQUIREMENTS_DOC-81%2F100-d4a64a?style=for-the-badge&labelColor=1a1b1d" />
-<img src="https://img.shields.io/badge/FULL_SRS-84%25-8a8f94?style=for-the-badge&labelColor=1a1b1d" />
-</p>
-
-- 🏰 **Guarded the treasury:** owned the compliance & reconciliation module of an insurance payout system, deciding how high-risk payouts are screened, reported and stopped before any coin leaves the vault
-- 🧭 **Scouted the land:** ran user research for ColMatcher with a student survey, interview script and an analysis of 6 rival platforms, then changed course based on what I found
-- 🏛️ **Built the archive:** designed a 15-table data model where every grade, cost and requirement records its source and the day it was checked
-- 📊 **Read the omens:** built Alteryx workflows and Tableau dashboards for a business intelligence project
-- 🧪 **Tested the blade:** took an HCI project from requirements to prototype to evaluation with real users
-- 🗂️ **Led the party:** planned and tracked team work in Jira and Trello across multi-stage group projects
-
-<p align="center">═══════════ ✦ ᚱ ᚢ ᚾ ᛖ ✦ ═══════════</p>
-
 ## <img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Objects/Toolbox.png" width="32" /> Inventory
 
 <p align="center"><b>⚔ Weapons: Analysis & Design ⚔</b></p>
