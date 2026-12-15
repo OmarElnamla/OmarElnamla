@@ -1,4 +1,4 @@
-name: growing snake
+name: fire dragon
 on:
   schedule:
     - cron: "0 0 * * *"
@@ -12,8 +12,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Draw the growing snake
-        run: python3 .github/scripts/growing_snake.py "${{ github.repository_owner }}" dist/growing-snake.svg
+      - name: Draw the fire dragon
+        run: python3 .github/scripts/fire_dragon.py "${{ github.repository_owner }}" dist/fire-dragon.svg
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - uses: crazy-max/ghaction-github-pages@v4
