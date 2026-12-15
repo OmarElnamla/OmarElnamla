@@ -106,7 +106,7 @@ SQL, data preparation in Alteryx and dashboards in Tableau to turn numbers into 
 ## <img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Travel%20and%20places/Fire.png" width="32" /> Deeds Across the Land
 
 <p align="center">
-<img src="https://raw.githubusercontent.com/OmarElnamla/OmarElnamla/output/github-snake-dark.svg" width="95%" />
+<img src="https://raw.githubusercontent.com/OmarElnamla/OmarElnamla/output/growing-snake.svg" width="95%" />
 </p>
 
 <p align="center">═══════════ ✦ ᚱ ᚢ ᚾ ᛖ ✦ ═══════════</p>
