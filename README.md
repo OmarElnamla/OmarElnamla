@@ -14,7 +14,7 @@
 </p>
 
 <p align="center">
-<img src="https://komarev.com/ghpvc/?username=Elnam1a&label=TRAVELLERS+MET&color=c8862a&style=for-the-badge&labelColor=1a1b1d" />
+<img src="https://komarev.com/ghpvc/?username=OmarElnamla&label=TRAVELLERS+MET&color=c8862a&style=for-the-badge&labelColor=1a1b1d" />
 </p>
 
 <p align="center">═══════════ ✦ ᚱ ᚢ ᚾ ᛖ ✦ ═══════════</p>
@@ -130,7 +130,7 @@ SQL, data preparation in Alteryx and dashboards in Tableau to turn numbers into 
 ## <img src="https://raw.githubusercontent.com/Tarikul-Islam-Anik/Animated-Fluent-Emojis/master/Emojis/Travel%20and%20places/Fire.png" width="32" /> Deeds Across the Land
 
 <p align="center">
-<img src="https://raw.githubusercontent.com/Elnam1a/Elnam1a/output/github-snake-dark.svg" width="95%" />
+<img src="https://raw.githubusercontent.com/OmarElnamla/OmarElnamla/output/github-snake-dark.svg" width="95%" />
 </p>
 
 <p align="center">═══════════ ✦ ᚱ ᚢ ᚾ ᛖ ✦ ═══════════</p>
