@@ -115,7 +115,7 @@ def pennant(title, items, color, delay):
 <defs><linearGradient id="g"><stop stop-color="#000" stop-opacity=".26"/><stop offset=".22" stop-color="#fff" stop-opacity=".1"/><stop offset=".5" stop-color="#000" stop-opacity=".1"/><stop offset=".76" stop-color="#fff" stop-opacity=".09"/><stop offset="1" stop-color="#000" stop-opacity=".28"/></linearGradient></defs>
 {"".join(f'<path fill="{f}" d="{cloth(0)}"><animate attributeName="d" dur="6s" begin="-{delay}s" repeatCount="indefinite" calcMode="spline" keyTimes="0;.5;1" keySplines=".4 0 .6 1;.4 0 .6 1" values="{cloth(-2)};{cloth(2)};{cloth(-2)}"/></path>' for f in (color, "url(#g)"))}
 <path d="M8 20H152" stroke="#6b5138" stroke-width="7" stroke-linecap="round"/><path d="M8 18.4H152" stroke="#a5835b" stroke-width="2" stroke-linecap="round"/>
-<text x="80" y="58" fill="#fff" {SERIF} font-size="20" text-anchor="middle">{title}</text><path d="M56 69H104" stroke="#f6efe2" stroke-opacity=".5"/>{rows}</svg>'''
+<text x="80" y="58" fill="#fff" {SERIF} font-size="17.5" text-anchor="middle">{title}</text><path d="M56 69H104" stroke="#f6efe2" stroke-opacity=".5"/>{rows}</svg>'''
 
 
 def closing():
