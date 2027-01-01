@@ -2,7 +2,7 @@
 
 I'm a software engineering student at Universiti Teknologi Malaysia, looking for **business analyst** and **systems analyst** roles. I find out what a system must do, write it down clearly, and help build it.
 
-### [See my portfolio: omarelnamla.github.io](https://omarelnamla.github.io)
+###<p align ="center"> [Portfolio](https://omarelnamla.github.io) <p>
 
 ## Selected work
 
