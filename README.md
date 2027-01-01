@@ -27,7 +27,10 @@ I'm a software engineering student at Universiti Teknologi Malaysia, looking for
 
 <img src="https://raw.githubusercontent.com/OmarElnamla/OmarElnamla/output/serpent.svg" width="100%" alt="A green snake eats each of my GitHub contributions and grows longer with every one" />
 
-The snake eats every day I contributed and grows with each one. It is redrawn daily.
+<p align="center">
+<img src="https://raw.githubusercontent.com/OmarElnamla/OmarElnamla/output/stats.svg" width="410" alt="My GitHub statistics" />
+<img src="https://raw.githubusercontent.com/OmarElnamla/OmarElnamla/output/streak.svg" width="410" alt="My contribution streak" />
+</p>
 
 ## Contact
 
