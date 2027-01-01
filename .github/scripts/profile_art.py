@@ -19,7 +19,7 @@ import sys
 import urllib.request
 
 INK, BONE, RED = "#0e1415", "#ece6d8", "#b2382c"
-FOOD = ["#1b2b30", "#4b8fb8", "#dcc35c", "#ee9440", "#e2553d"]   # empty to busiest
+FOOD = ["#151b23", "#033a16", "#196c2e", "#2ea043", "#56d364"]   # empty to busiest
 W = 860
 LEVELS = {"NONE": 0, "FIRST_QUARTILE": 1, "SECOND_QUARTILE": 2,
           "THIRD_QUARTILE": 3, "FOURTH_QUARTILE": 4}
@@ -55,7 +55,7 @@ def from_page(user):
 
 
 def load_grid(user):
-    """Return {(week, weekday): level} with Sunday as weekday 0."""
+    """Return {(week, weekday): level} with Sunday as weekday 0, and the first Sunday."""
     days, token = None, os.environ.get("GITHUB_TOKEN")
     if token:
         try:
@@ -68,7 +68,7 @@ def load_grid(user):
     parsed = sorted((dt.date.fromisoformat(d), lvl) for d, lvl in days)
     first = parsed[0][0]
     sunday = first - dt.timedelta(days=(first.weekday() + 1) % 7)
-    return {((d - sunday).days // 7, (d.weekday() + 1) % 7): lvl for d, lvl in parsed}
+    return {((d - sunday).days // 7, (d.weekday() + 1) % 7): lvl for d, lvl in parsed}, sunday
 
 
 # ---- scenery ----------------------------------------------------------------
@@ -187,7 +187,7 @@ def banner():
 
 
 # ---- serpent ----------------------------------------------------------------
-CELL, PITCH, GX, GY = 11, 14.8, 38, 176
+PITCH, CELL, GX, GY = 13.2, 10.2, 97, 187              # the size of GitHub's own calendar
 
 
 def centre(c, r):
@@ -244,12 +244,12 @@ def route(grid):
     return path, bites
 
 
-def serpent(grid):
-    h = 300
+def serpent(grid, sunday):
+    h = 310
     path, bites = route(grid)
     cols = max(c for c, _ in grid) + 1
     n = len(bites)
-    first, piece = 46.0, min(PITCH, 420 / max(1, n))     # his own green tail, then one piece per bite
+    first, piece = 46.0, min(PITCH, 420 / max(1, n))     # his own grey tail, then one piece per bite
     last = first + n * piece
     c, r = path[-1]
     lap = 6 if r < 3 else 0                              # one lap to show how big it got
@@ -257,7 +257,7 @@ def serpent(grid):
         list(go(path, stop))
 
     # soft corners are a little shorter than square ones, so measure the real distance
-    rad, dist = 7.3, [0.0]
+    rad, dist = 6.5, [0.0]
     for k in range(1, len(path)):
         bend = 0
         if k + 1 < len(path):
@@ -310,7 +310,16 @@ def serpent(grid):
                 f'<animate attributeName="stroke-dashoffset" {dur} keyTimes="{kt}" values="{off}"/>'
                 f'<animate attributeName="stroke-width" {dur} keyTimes="{kt}" values="{wid}"/></use>')
 
-    squares = []
+    squares, words = [], []
+    for i, name in ((1, "Mon"), (3, "Wed"), (5, "Fri")):
+        words.append(f'<text x="{GX - 36}" y="{GY + i * PITCH + 4:.1f}">{name}</text>')
+    for week in range(cols - 2):                         # a month is named above the week it starts in
+        for day in (sunday + dt.timedelta(days=week * 7 + i) for i in range(7)):
+            if day.day == 1:
+                words.append(f'<text x="{GX + week * PITCH - CELL / 2:.1f}" y="{GY - 12}">{day:%b}</text>')
+    end = GX + (cols - 1) * PITCH + CELL / 2
+    words.append(f'<text x="{end - 103:.1f}" y="298" text-anchor="end">Less</text><text x="{end:.1f}" y="298" text-anchor="end">More</text>')
+    key = "".join(f'<rect x="{end - 97 + i * PITCH:.1f}" y="289" fill="{f}"/>' for i, f in enumerate(FOOD))
     for (col, row), lvl in sorted(grid.items()):
         x, y = centre(col, row)
         at = f'x="{x - CELL / 2:.1f}" y="{y - CELL / 2:.1f}"'
@@ -321,11 +330,11 @@ def serpent(grid):
                 f'<rect {at} fill="{FOOD[lvl]}"><animate attributeName="opacity" {dur} '
                 f'keyTimes="0;{max(t - .002, .0001):.4f};{min(t + .002, .97):.4f};.98;1" values="1;1;0;0;1"/></rect>')
 
-    sizes = ";".join(f"{.8 + .5 * g:.3f}" for g in growth)
+    sizes = ";".join(f"{.74 + .4 * g:.3f}" for g in growth)
     eye = lambda y: (f'<circle cx="3.6" cy="{y}" r="2.7" fill="#fbfaf2"/><circle cx="4.3" cy="{y * .96}" r="1.7" fill="{INK}"/>'
                      f'<circle cx="4.9" cy="{y * .96 - .6}" r=".55" fill="#fff"/>')
     # bands of colour: everything eaten at one level sits together, the newest by the head
-    bands, hues, was = [], [(0, "#5db592")], "#5db592"
+    bands, hues, was = [], [(0, "#8b98a5")], "#8b98a5"
     for level in range(1, 5):
         at = [k for k, b in enumerate(bites) if b[2] == level]
         if at:
@@ -339,14 +348,14 @@ def serpent(grid):
     head = f'''<g><animateMotion {dur} rotate="auto" calcMode="linear"><mpath href="#r"/></animateMotion><g>
 <animateTransform attributeName="transform" type="scale" {dur} keyTimes="{kt}" values="{sizes}"/>
 <path d="M11 0H16.5L19-1.6M16.5 0L19 1.6" fill="none" stroke="#e88f86" stroke-width="1.1" stroke-linecap="round"><animate attributeName="opacity" dur="3.2s" repeatCount="indefinite" keyTimes="0;.7;.76;.94;1" values="0;0;1;1;0"/></path>
-<path d="M-9-5.2C-5-8.6 4-8.8 9-5.4 13-2.6 13 2.6 9 5.4 4 8.8-5 8.6-9 5.2" fill="#5db592" stroke="#12262a" stroke-width="1">{shade}</path>
+<path d="M-9-5.2C-5-8.6 4-8.8 9-5.4 13-2.6 13 2.6 9 5.4 4 8.8-5 8.6-9 5.2" fill="#8b98a5" stroke="#4d6b58" stroke-width="1">{shade}</path>
 <path d="M-7-2.6C-2-4.4 5-3.6 9-1.4 5-1.8-2-1.6-7 0Z" fill="#fff" opacity=".28"/>{eye(-4.7)}{eye(4.7)}
 <circle cx="10.4" cy="-1.5" r=".5" fill="#12262a"/><circle cx="10.4" cy="1.5" r=".5" fill="#12262a"/></g></g>'''
 
-    # dark edge, a green tail that narrows to a point, the bands, a light along the back
-    layers = "".join(body("#12262a", 38 * t, 2.8 + 5.4 * t, 4 + 9.6 * t) for t in (0, .33, .66, 1))
-    layers += "".join(body("#5db592", 38 * t, 1.4 + 4.8 * t, 2.2 + 9.2 * t) for t in (0, .17, .33, .5, .66, .83, 1))
-    layers += "".join(body(color, tail + 4, 6.2, 11.4) for color, tail in bands)
+    # dark edge, a grey tail that narrows to a point, the bands, a light along the back
+    layers = "".join(body("#4d6b58", 38 * t, 2.6 + 5 * t, 3.6 + 8.4 * t) for t in (0, .33, .66, 1))
+    layers += "".join(body("#8b98a5", 38 * t, 1.2 + 4.6 * t, 1.8 + 8.2 * t) for t in (0, .17, .33, .5, .66, .83, 1))
+    layers += "".join(body(color, tail + 4, 5.8, 10) for color, tail in bands)
     layers += f'<g opacity=".3">{body("#fff", 20, 1.2, 2.4)}</g>'
     lit = "".join(f'<path fill="#ffd88f" d="M{x} {y}h3v6h-3z"/>' for x, y in
                   [(36, -190), (36, -160), (-84, -128), (82, -138), (-14, -120), (8, -120)])
@@ -361,7 +370,8 @@ def serpent(grid):
 {mist(126, 16, 27, .18)}<path fill="#1f323b" d="{hills(136, 10, 6, h, 80)}"/>{army(-6, W, 146, .22, "#131f25", 4)}
 {flag(150, 112, 18, 10, RED)}{flag(420, 112, 18, 10, RED, 1)}<path stroke="#131f25" stroke-width="1.4" d="M150 148V111M420 148V111"/>
 <path fill="{INK}" d="M0 148Q220 143 430 148T{W} 147V{h}H0Z"/>
-<g stroke="none">{"".join(squares).replace("<rect ", f'<rect width="{CELL}" height="{CELL}" rx="2" ')}</g>
+<g fill="#c9d1d9" font-size="11.5" font-family="-apple-system,'Segoe UI',Helvetica,Arial,sans-serif">{"".join(words)}</g>
+<g stroke="#fff" stroke-opacity=".05">{("".join(squares) + key).replace("<rect ", f'<rect width="{CELL}" height="{CELL}" rx="2" ')}</g>
 <g>{layers}</g>
 {head}</g></svg>'''
 
@@ -371,7 +381,7 @@ def main():
         sys.exit("usage: profile_art.py <github-user> <output-folder>")
     user, folder = sys.argv[1:]
     os.makedirs(folder, exist_ok=True)
-    for name, svg in (("banner", banner()), ("serpent", serpent(load_grid(user)))):
+    for name, svg in (("banner", banner()), ("serpent", serpent(*load_grid(user)))):
         with open(os.path.join(folder, f"{name}.svg"), "w", encoding="utf-8") as f:
             f.write(svg)
         print(f"wrote {name}.svg, {len(svg) // 1024} KB")
