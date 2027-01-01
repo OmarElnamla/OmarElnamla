@@ -15,13 +15,39 @@ I'm a software engineering student at Universiti Teknologi Malaysia, looking for
 
 ## What I work with
 
-<p align="center">
-<img src="https://raw.githubusercontent.com/OmarElnamla/OmarElnamla/output/tool-requirements.svg" width="156" alt="Requirements: interviews, surveys, use cases, URD, SRS" />
-<img src="https://raw.githubusercontent.com/OmarElnamla/OmarElnamla/output/tool-modelling.svg" width="156" alt="Modelling: BPMN, UML, ERDs, Figma" />
-<img src="https://raw.githubusercontent.com/OmarElnamla/OmarElnamla/output/tool-data.svg" width="156" alt="Data: SQL, Alteryx, Tableau" />
-<img src="https://raw.githubusercontent.com/OmarElnamla/OmarElnamla/output/tool-code.svg" width="156" alt="Code: Java, C#, C++, PHP, JavaScript, TypeScript" />
-<img src="https://raw.githubusercontent.com/OmarElnamla/OmarElnamla/output/tool-teamwork.svg" width="156" alt="Teamwork: Jira, Trello, Git" />
-</p>
+<div align="center">
+
+**Requirements & analysis**
+
+Interviews · Surveys · Use cases · URD · SRS
+
+**Modelling & design**
+
+<img src="https://skillicons.dev/icons?i=figma&theme=dark" alt="Figma" />
+
+BPMN · UML · ERDs
+
+**Data**
+
+<img src="https://skillicons.dev/icons?i=mysql,postgres&theme=dark" alt="MySQL, PostgreSQL" />
+
+SQL · Tableau · Alteryx
+
+**Programming languages**
+
+<img src="https://skillicons.dev/icons?i=java,cs,cpp,php,js,ts,py,dart&theme=dark" alt="Java, C#, C++, PHP, JavaScript, TypeScript, Python, Dart" />
+
+**Web, apps & backend**
+
+<img src="https://skillicons.dev/icons?i=html,css,flutter,spring,supabase&theme=dark" alt="HTML, CSS, Flutter, Spring Boot, Supabase" />
+
+**Teamwork**
+
+<img src="https://skillicons.dev/icons?i=git,github&theme=dark" alt="Git, GitHub" />
+
+Jira · Trello
+
+</div>
 
 ## A year of contributions
 
