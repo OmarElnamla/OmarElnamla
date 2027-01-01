@@ -1,4 +1,4 @@
-name: fire dragon
+name: profile art
 on:
   schedule:
     - cron: "0 0 * * *"
@@ -12,8 +12,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Draw the fire dragon
-        run: python3 .github/scripts/fire_dragon.py "${{ github.repository_owner }}" dist/fire-dragon.svg
+      - name: Draw the banner and the serpent
+        run: python3 .github/scripts/profile_art.py "${{ github.repository_owner }}" dist
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - uses: crazy-max/ghaction-github-pages@v4
