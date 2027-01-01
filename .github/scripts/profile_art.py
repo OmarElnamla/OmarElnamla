@@ -18,7 +18,7 @@ import sys
 import urllib.request
 
 INK, BONE, RED = "#0e1415", "#ece6d8", "#b2382c"
-FOOD = ["#1c2627", "#5a3a33", "#86402f", "#b0432f", "#e0684a"]   # empty to busiest
+FOOD = ["#1b2b30", "#665f3a", "#9a8440", "#d0a948", "#f5d272"]   # empty to busiest
 W = 860
 LEVELS = {"NONE": 0, "FIRST_QUARTILE": 1, "SECOND_QUARTILE": 2,
           "THIRD_QUARTILE": 3, "FOURTH_QUARTILE": 4}
@@ -233,7 +233,7 @@ def serpent(grid):
         list(go(path, stop))
 
     # soft corners are a little shorter than square ones, so measure the real distance
-    rad, dist = 6, [0.0]
+    rad, dist = 7.3, [0.0]
     for k in range(1, len(path)):
         bend = 0
         if k + 1 < len(path):
@@ -241,7 +241,7 @@ def serpent(grid):
             bend = (b[0] - a[0] != e[0] - b[0]) or (b[1] - a[1] != e[1] - b[1])
         dist.append(dist[-1] + PITCH - (rad * .3768 if bend else 0))
     total = dist[-1]
-    seconds = min(60, max(18, total / 120))
+    seconds = min(60, max(18, total / 92))
     dur = f'dur="{seconds:.2f}s" repeatCount="indefinite"'
 
     eaten, times, lengths, growth = {}, [0.0], [first], [0.0]
@@ -249,7 +249,7 @@ def serpent(grid):
         if p in food and p not in eaten:
             eaten[p] = dist[i] / total
             g = len(eaten) / n
-            if eaten[p] > times[-1]:
+            if eaten[p] - times[-1] > .005 or g == 1:
                 times.append(eaten[p])
                 growth.append(g)
                 lengths.append(first + (last - first) * g)
@@ -292,34 +292,39 @@ def serpent(grid):
                 f'<rect {at} fill="{FOOD[lvl]}"><animate attributeName="opacity" {dur} calcMode="linear" '
                 f'keyTimes="0;{max(t - .002, .0001):.4f};{min(t + .002, .97):.4f};.98;1" values="1;1;0;0;1"/></rect>')
 
-    sizes = ";".join(f"{.72 + .5 * g:.3f}" for g in growth)
-    jaw = lambda a: (f'<animateTransform attributeName="transform" type="rotate" dur=".55s" repeatCount="indefinite" '
-                     f'values="0;{a};0"/>')
+    sizes = ";".join(f"{.8 + .5 * g:.3f}" for g in growth)
+    eye = lambda y: (f'<circle cx="3.6" cy="{y}" r="2.7" fill="#fbfaf2"/><circle cx="4.3" cy="{y * .96}" r="1.7" fill="{INK}"/>'
+                     f'<circle cx="4.9" cy="{y * .96 - .6}" r=".55" fill="#fff"/>')
     head = f'''<g><animateMotion {dur} rotate="auto" calcMode="linear"><mpath href="#r"/></animateMotion><g>
 <animateTransform attributeName="transform" type="scale" {dur} keyTimes="{kt}" values="{sizes}"/>
-<path d="M10 0H19L23-2.4M19 0L23 2.4" fill="none" stroke="{FOOD[4]}" stroke-width="1.3"><animate attributeName="opacity" dur="1.1s" repeatCount="indefinite" calcMode="discrete" values="1;0;1;0"/></path>
-<g>{jaw(-15)}<path d="M-8 0V-6.4Q0-9.6 7-6 13-3.6 14 0Z" fill="{BONE}" stroke="{INK}" stroke-width="1.2"/></g>
-<g>{jaw(15)}<path d="M-8 0V6.4Q0 9.6 7 6 13 3.6 14 0Z" fill="{BONE}" stroke="{INK}" stroke-width="1.2"/></g>
-<path d="M-9-5.2H-3V5.2H-9Z" fill="{BONE}"/><ellipse cx="4" cy="-4.4" rx="1.9" ry="1.4" fill="{RED}"/><ellipse cx="4" cy="4.4" rx="1.9" ry="1.4" fill="{RED}"/></g></g>'''
+<path d="M11 0H16.5L19-1.6M16.5 0L19 1.6" fill="none" stroke="#e88f86" stroke-width="1.1" stroke-linecap="round"><animate attributeName="opacity" dur="3.2s" repeatCount="indefinite" keyTimes="0;.7;.76;.94;1" values="0;0;1;1;0"/></path>
+<path d="M-9-5.2C-5-8.6 4-8.8 9-5.4 13-2.6 13 2.6 9 5.4 4 8.8-5 8.6-9 5.2" fill="#5db592" stroke="#173c34" stroke-width="1"/>
+<path d="M-7-2.6C-2-4.4 5-3.6 9-1.4 5-1.8-2-1.6-7 0Z" fill="#a5dfba" opacity=".55"/>{eye(-4.7)}{eye(4.7)}
+<circle cx="10.4" cy="-1.5" r=".5" fill="#173c34"/><circle cx="10.4" cy="1.5" r=".5" fill="#173c34"/></g></g>'''
 
-    layers = "".join(body(color, share, thin, thick) for color, share, thin, thick in [
-        ("#8a8578", 1, 2.4, 4), ("#9d9789", .94, 3.4, 5.8), ("#b0aa9b", .87, 4.2, 7.4),
-        ("#c4bdad", .8, 4.9, 8.8), ("#d8d1c1", .72, 5.4, 10), (BONE, .64, 5.8, 10.8)])
-    lit = "".join(f'<path fill="#ffc978" d="M{x} {y}h3v6h-3z"/>' for x, y in
+    # a soft green body: dark edge, smooth taper to the tail, a light along the back
+    def blend(a, b, t):
+        return "#" + "".join(f"{round(int(a[i:i + 2], 16) * (1 - t) + int(b[i:i + 2], 16) * t):02x}" for i in (1, 3, 5))
+
+    steps = [(i / 9, 1 - .46 * i / 9) for i in range(10)]
+    layers = "".join(body("#173c34", share, 2.6 + 5.4 * t ** .6, 4 + 9.6 * t ** .6) for t, share in steps[::3])
+    layers += "".join(body(blend("#3d8a70", "#5db592", t), share, 1.4 + 4.8 * t ** .6, 2.4 + 9 * t ** .6) for t, share in steps)
+    layers += body("#8fd2ac", .8, 1.2, 2.6)
+    lit = "".join(f'<path fill="#ffd88f" d="M{x} {y}h3v6h-3z"/>' for x, y in
                   [(36, -190), (36, -160), (-84, -128), (82, -138), (-14, -120), (8, -120)])
+    stars = "".join(f'<circle cx="{(i * 197) % W}" cy="{(i * 53) % 84 + 6}" r="{.6 + i % 3 * .3:.1f}"/>' for i in range(46))
     return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {h}" width="{W}" height="{h}" role="img" aria-label="A serpent eats my GitHub contributions and grows with each one">
 <defs>{DEFS}<path id="r" pathLength="{total:.1f}" d="{d}" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
-<linearGradient id="k" x2="0" y2="1"><stop stop-color="#2c2630"/><stop offset=".5" stop-color="#b0623f"/></linearGradient>
+<linearGradient id="k" x2="0" y2="1"><stop stop-color="#101c2a"/><stop offset=".5" stop-color="#4f7180"/></linearGradient>
 <clipPath id="c"><rect width="{W}" height="{h}" rx="10"/></clipPath>
-<mask id="b" maskUnits="userSpaceOnUse" x="0" y="0" width="{W}" height="{h}">{body("#fff", .8, 2.6, 6)}</mask></defs><g clip-path="url(#c)">
-<path fill="url(#k)" d="M0 0h{W}v{h}H0z"/><path fill="#8b4f3b" d="{hills(104, 44, 2, h, 60)}"/>
-<g transform="translate(650 126) scale(.37)" fill="#5d3a33"><path d="M-330 60C-210 40-190-4-150-4H150C200 0 240 44 340 60Z"/><path d="{castle()}"/>{lit}</g>
-{mist(126, 16, 27, .18)}<path fill="#3d2a29" d="{hills(136, 10, 6, h, 80)}"/>{army(-6, W, 146, .22, "#241c1d", 4)}
-{flag(150, 112, 18, 10, RED)}{flag(420, 112, 18, 10, RED, 1)}<path stroke="#241c1d" stroke-width="1.4" d="M150 148V111M420 148V111"/>
+<radialGradient id="o"><stop stop-color="#e9f0ea" stop-opacity=".5"/><stop offset="1" stop-color="#e9f0ea" stop-opacity="0"/></radialGradient></defs><g clip-path="url(#c)">
+<path fill="url(#k)" d="M0 0h{W}v{h}H0z"/><g fill="#e6eee8" opacity=".7">{stars}</g><circle cx="196" cy="46" r="76" fill="url(#o)"/><circle cx="196" cy="46" r="15" fill="#eef1e6"/><path fill="#3a5967" d="{hills(104, 44, 2, h, 60)}"/>
+<g transform="translate(650 126) scale(.37)" fill="#2a4350"><path d="M-330 60C-210 40-190-4-150-4H150C200 0 240 44 340 60Z"/><path d="{castle()}"/>{lit}</g>
+{mist(126, 16, 27, .18)}<path fill="#1f323b" d="{hills(136, 10, 6, h, 80)}"/>{army(-6, W, 146, .22, "#131f25", 4)}
+{flag(150, 112, 18, 10, RED)}{flag(420, 112, 18, 10, RED, 1)}<path stroke="#131f25" stroke-width="1.4" d="M150 148V111M420 148V111"/>
 <path fill="{INK}" d="M0 148Q220 143 430 148T{W} 147V{h}H0Z"/>
 <g stroke="none">{"".join(squares).replace("<rect ", f'<rect width="{CELL}" height="{CELL}" rx="2" ')}</g>
-<g>{body(INK, 1, 5, 8)}{body(INK, .8, 7.4, 13)}{layers}
-<g mask="url(#b)"><use href="#r" stroke="#56605c" stroke-width="5" stroke-linecap="butt" stroke-dasharray="3.4 6.6"><animate attributeName="stroke-dashoffset" {dur} values="0;{-total:.1f}"/></use></g></g>
+<g>{layers}</g>
 {head}</g></svg>'''
 
 
