@@ -16,6 +16,7 @@ jobs:
         run: |
           python3 .github/scripts/profile_art.py "${{ github.repository_owner }}" dist
           python3 .github/scripts/profile_cards.py dist
+          python3 .github/scripts/profile_stats.py "${{ github.repository_owner }}" dist
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - uses: crazy-max/ghaction-github-pages@v4
