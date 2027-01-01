@@ -9,6 +9,7 @@ Uses GITHUB_TOKEN (GraphQL) when set, otherwise reads the public calendar page.
 Standard library only.
 """
 import datetime as dt
+import heapq
 import json
 import math
 import os
@@ -18,7 +19,7 @@ import sys
 import urllib.request
 
 INK, BONE, RED = "#0e1415", "#ece6d8", "#b2382c"
-FOOD = ["#1b2b30", "#665f3a", "#9a8440", "#d0a948", "#f5d272"]   # empty to busiest
+FOOD = ["#1b2b30", "#4b8fb8", "#dcc35c", "#ee9440", "#e2553d"]   # empty to busiest
 W = 860
 LEVELS = {"NONE": 0, "FIRST_QUARTILE": 1, "SECOND_QUARTILE": 2,
           "THIRD_QUARTILE": 3, "FOURTH_QUARTILE": 4}
@@ -210,23 +211,46 @@ def go(path, target):
         yield path[-1]
 
 
+def nearest(path, goals, avoid):
+    """Shortest way to any goal: no doubling back, and around squares saved for later."""
+    cols, body = max(c for c, _ in avoid["grid"]), set(path[-14:])
+    heap, seen = [(0, path[-1], path[-2], ())], set()
+    while heap:
+        cost, at, was, way = heapq.heappop(heap)
+        if at in goals and way:
+            return way
+        if (at, was) in seen:
+            continue
+        seen.add((at, was))
+        for dc, dr in ((1, 0), (0, 1), (0, -1), (-1, 0)):
+            to = (at[0] + dc, at[1] + dr)
+            if to == was or not (-4 <= to[0] <= cols + 1 and -1 <= to[1] <= 7):
+                continue
+            turn = (at[0] - was[0], at[1] - was[1]) != (dc, dr)
+            price = 1 + .2 * turn + 30 * (to in avoid["later"]) + 3 * (to in body)
+            heapq.heappush(heap, (cost + price, to, at, way + (to,)))
+
+
 def route(grid):
-    """Visit the nearest remaining square each time. Returns cells and the food set."""
-    food = {p for p, lvl in grid.items() if lvl}
-    left, path = set(food), [(-4, 3), (-3, 3)]
-    while left:
-        c, r = path[-1]
-        for cell in go(path, min(left, key=lambda p: (abs(p[0] - c) + abs(p[1] - r), p))):
-            left.discard(cell)
-    return path, food
+    """Eat the quietest days first and the busiest last. Returns cells and bites."""
+    path, bites = [(-4, 3), (-3, 3)], []                 # a bite is (step, cell, level)
+    for level in range(1, 5):
+        left = {p for p, lvl in grid.items() if lvl == level}
+        later = {p for p, lvl in grid.items() if lvl > level}
+        while left:
+            path.extend(nearest(path, left, {"grid": grid, "later": later}))
+            left.discard(path[-1])
+            bites.append((len(path) - 1, path[-1], level))
+    return path, bites
 
 
 def serpent(grid):
     h = 300
-    path, food = route(grid)
+    path, bites = route(grid)
     cols = max(c for c, _ in grid) + 1
-    n = max(1, len(food))
-    first, last = 34.0, min(460.0, 34 + max(n * 13, 270))  # body length, start and end
+    n = len(bites)
+    first, piece = 46.0, min(PITCH, 420 / max(1, n))     # his own green tail, then one piece per bite
+    last = first + n * piece
     c, r = path[-1]
     lap = 6 if r < 3 else 0                              # one lap to show how big it got
     for stop in [(min(c, cols - 1), lap), (3, lap), (3, 3), (cols + 4 + math.ceil(last / PITCH), 3)]:
@@ -241,21 +265,26 @@ def serpent(grid):
             bend = (b[0] - a[0] != e[0] - b[0]) or (b[1] - a[1] != e[1] - b[1])
         dist.append(dist[-1] + PITCH - (rad * .3768 if bend else 0))
     total = dist[-1]
-    seconds = min(60, max(18, total / 92))
+    seconds = min(90, max(18, total / 92))
     dur = f'dur="{seconds:.2f}s" repeatCount="indefinite"'
 
-    eaten, times, lengths, growth = {}, [0.0], [first], [0.0]
-    for i, p in enumerate(path):
-        if p in food and p not in eaten:
-            eaten[p] = dist[i] / total
-            g = len(eaten) / n
-            if eaten[p] - times[-1] > .005 or g == 1:
-                times.append(eaten[p])
-                growth.append(g)
-                lengths.append(first + (last - first) * g)
+    # his tail waits while his head moves on, so each new piece appears behind the head
+    eaten = {cell: dist[i] / total for i, cell, _ in bites}
+    times, lengths, grown, group = [0.0], [first], 0.0, math.ceil(n / 40)
+    for k, (i, _, level) in enumerate(bites, 1):
+        start = max(dist[i], grown)
+        grown = start + piece
+        if group == 1:
+            if start / total > times[-1] + .0002:
+                times.append(start / total)
+                lengths.append(first + (k - 1) * piece)
+        elif k % group and k < n and bites[k][2] == level:
+            continue
+        times.append(grown / total)
+        lengths.append(first + k * piece)
     times.append(1.0)
-    growth.append(growth[-1])
-    lengths.append(lengths[-1])
+    lengths.append(last)
+    growth = [(v - first) / max(1, last - first) for v in lengths]
     kt = ";".join(f"{t:.4f}" for t in times)
 
     # straight runs joined by soft corners, so the body bends like a snake
@@ -269,9 +298,9 @@ def serpent(grid):
                   f"Q{b[0]:.1f} {b[1]:.1f} {b[0] + v[0] * rad:.1f} {b[1] + v[1] * rad:.1f}")
     d += f"L{xy[-1][0]:.1f} {xy[-1][1]:.1f}"
 
-    def body(color, share, thin, thick):
-        """One layer: a dash that slides along the route, lengthens and thickens."""
-        ln = [v * share for v in lengths]
+    def body(color, tail, thin, thick):
+        """One layer, from the head back to 'tail' pixels before the end of the body."""
+        ln = [max(0, v - tail) for v in lengths]
         far = total * 2
         arr = ";".join(f"{v:.1f} {far:.0f}" for v in ln)
         off = ";".join(f"{v - t * total:.1f}" for v, t in zip(ln, times))
@@ -289,31 +318,40 @@ def serpent(grid):
         if lvl:
             t = eaten[(col, row)]
             squares.append(
-                f'<rect {at} fill="{FOOD[lvl]}"><animate attributeName="opacity" {dur} calcMode="linear" '
+                f'<rect {at} fill="{FOOD[lvl]}"><animate attributeName="opacity" {dur} '
                 f'keyTimes="0;{max(t - .002, .0001):.4f};{min(t + .002, .97):.4f};.98;1" values="1;1;0;0;1"/></rect>')
 
     sizes = ";".join(f"{.8 + .5 * g:.3f}" for g in growth)
     eye = lambda y: (f'<circle cx="3.6" cy="{y}" r="2.7" fill="#fbfaf2"/><circle cx="4.3" cy="{y * .96}" r="1.7" fill="{INK}"/>'
                      f'<circle cx="4.9" cy="{y * .96 - .6}" r=".55" fill="#fff"/>')
+    # bands of colour: everything eaten at one level sits together, the newest by the head
+    bands, hues, was = [], [(0, "#5db592")], "#5db592"
+    for level in range(1, 5):
+        at = [k for k, b in enumerate(bites) if b[2] == level]
+        if at:
+            bands.append((FOOD[level], first + at[0] * piece))
+            t = eaten[bites[at[0]][1]]
+            hues += [(t, was), (t + .003, FOOD[level])]
+            was = FOOD[level]
+    hues.append((1, was))
+    shade = (f'<animate attributeName="fill" {dur} keyTimes="{";".join(f"{t:.4f}" for t, _ in hues)}" '
+             f'values="{";".join(v for _, v in hues)}"/>')
     head = f'''<g><animateMotion {dur} rotate="auto" calcMode="linear"><mpath href="#r"/></animateMotion><g>
 <animateTransform attributeName="transform" type="scale" {dur} keyTimes="{kt}" values="{sizes}"/>
 <path d="M11 0H16.5L19-1.6M16.5 0L19 1.6" fill="none" stroke="#e88f86" stroke-width="1.1" stroke-linecap="round"><animate attributeName="opacity" dur="3.2s" repeatCount="indefinite" keyTimes="0;.7;.76;.94;1" values="0;0;1;1;0"/></path>
-<path d="M-9-5.2C-5-8.6 4-8.8 9-5.4 13-2.6 13 2.6 9 5.4 4 8.8-5 8.6-9 5.2" fill="#5db592" stroke="#173c34" stroke-width="1"/>
-<path d="M-7-2.6C-2-4.4 5-3.6 9-1.4 5-1.8-2-1.6-7 0Z" fill="#a5dfba" opacity=".55"/>{eye(-4.7)}{eye(4.7)}
-<circle cx="10.4" cy="-1.5" r=".5" fill="#173c34"/><circle cx="10.4" cy="1.5" r=".5" fill="#173c34"/></g></g>'''
+<path d="M-9-5.2C-5-8.6 4-8.8 9-5.4 13-2.6 13 2.6 9 5.4 4 8.8-5 8.6-9 5.2" fill="#5db592" stroke="#12262a" stroke-width="1">{shade}</path>
+<path d="M-7-2.6C-2-4.4 5-3.6 9-1.4 5-1.8-2-1.6-7 0Z" fill="#fff" opacity=".28"/>{eye(-4.7)}{eye(4.7)}
+<circle cx="10.4" cy="-1.5" r=".5" fill="#12262a"/><circle cx="10.4" cy="1.5" r=".5" fill="#12262a"/></g></g>'''
 
-    # a soft green body: dark edge, smooth taper to the tail, a light along the back
-    def blend(a, b, t):
-        return "#" + "".join(f"{round(int(a[i:i + 2], 16) * (1 - t) + int(b[i:i + 2], 16) * t):02x}" for i in (1, 3, 5))
-
-    steps = [(i / 9, 1 - .46 * i / 9) for i in range(10)]
-    layers = "".join(body("#173c34", share, 2.6 + 5.4 * t ** .6, 4 + 9.6 * t ** .6) for t, share in steps[::3])
-    layers += "".join(body(blend("#3d8a70", "#5db592", t), share, 1.4 + 4.8 * t ** .6, 2.4 + 9 * t ** .6) for t, share in steps)
-    layers += body("#8fd2ac", .8, 1.2, 2.6)
+    # dark edge, a green tail that narrows to a point, the bands, a light along the back
+    layers = "".join(body("#12262a", 38 * t, 2.8 + 5.4 * t, 4 + 9.6 * t) for t in (0, .33, .66, 1))
+    layers += "".join(body("#5db592", 38 * t, 1.4 + 4.8 * t, 2.2 + 9.2 * t) for t in (0, .17, .33, .5, .66, .83, 1))
+    layers += "".join(body(color, tail + 4, 6.2, 11.4) for color, tail in bands)
+    layers += f'<g opacity=".3">{body("#fff", 20, 1.2, 2.4)}</g>'
     lit = "".join(f'<path fill="#ffd88f" d="M{x} {y}h3v6h-3z"/>' for x, y in
                   [(36, -190), (36, -160), (-84, -128), (82, -138), (-14, -120), (8, -120)])
     stars = "".join(f'<circle cx="{(i * 197) % W}" cy="{(i * 53) % 84 + 6}" r="{.6 + i % 3 * .3:.1f}"/>' for i in range(46))
-    return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {h}" width="{W}" height="{h}" role="img" aria-label="A serpent eats my GitHub contributions and grows with each one">
+    return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {h}" width="{W}" height="{h}" role="img" aria-label="A snake eats my GitHub contributions, quietest days first, and grows a piece in the colour of each one">
 <defs>{DEFS}<path id="r" pathLength="{total:.1f}" d="{d}" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
 <linearGradient id="k" x2="0" y2="1"><stop stop-color="#101c2a"/><stop offset=".5" stop-color="#4f7180"/></linearGradient>
 <clipPath id="c"><rect width="{W}" height="{h}" rx="10"/></clipPath>
