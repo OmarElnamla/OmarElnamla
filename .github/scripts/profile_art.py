@@ -1,0 +1,338 @@
+#!/usr/bin/env python3
+"""Draws the two animated pictures on my GitHub profile.
+
+banner.svg   a misty medieval scene with my name
+serpent.svg  a serpent that eats my contribution squares and grows with each one
+
+Usage: python profile_art.py <github-user> <output-folder>
+Uses GITHUB_TOKEN (GraphQL) when set, otherwise reads the public calendar page.
+Standard library only.
+"""
+import datetime as dt
+import json
+import math
+import os
+import random
+import re
+import sys
+import urllib.request
+
+INK, BONE, RED = "#0e1415", "#ece6d8", "#b2382c"
+FOOD = ["#1c2627", "#5a3a33", "#86402f", "#b0432f", "#e0684a"]   # empty to busiest
+W = 860
+LEVELS = {"NONE": 0, "FIRST_QUARTILE": 1, "SECOND_QUARTILE": 2,
+          "THIRD_QUARTILE": 3, "FOURTH_QUARTILE": 4}
+
+
+# ---- contributions ----------------------------------------------------------
+def from_graphql(user, token):
+    query = ("query($u:String!){user(login:$u){contributionsCollection{"
+             "contributionCalendar{weeks{contributionDays{date contributionLevel}}}}}}")
+    req = urllib.request.Request(
+        "https://api.github.com/graphql",
+        data=json.dumps({"query": query, "variables": {"u": user}}).encode(),
+        headers={"Authorization": f"bearer {token}", "User-Agent": "profile-art"})
+    with urllib.request.urlopen(req, timeout=30) as r:
+        data = json.load(r)
+    cal = data["data"]["user"]["contributionsCollection"]["contributionCalendar"]
+    return [(d["date"], LEVELS.get(d["contributionLevel"], 0))
+            for w in cal["weeks"] for d in w["contributionDays"]]
+
+
+def from_page(user):
+    req = urllib.request.Request(f"https://github.com/users/{user}/contributions",
+                                 headers={"User-Agent": "profile-art"})
+    with urllib.request.urlopen(req, timeout=30) as r:
+        html = r.read().decode("utf-8", "replace")
+    days = []
+    for tag in re.findall(r"<td[^>]*ContributionCalendar-day[^>]*>", html):
+        date = re.search(r'data-date="([\d-]+)"', tag)
+        level = re.search(r'data-level="(\d)"', tag)
+        if date and level:
+            days.append((date.group(1), int(level.group(1))))
+    return days
+
+
+def load_grid(user):
+    """Return {(week, weekday): level} with Sunday as weekday 0."""
+    days, token = None, os.environ.get("GITHUB_TOKEN")
+    if token:
+        try:
+            days = from_graphql(user, token)
+        except Exception as e:
+            print(f"GraphQL failed ({e}); using the public page", file=sys.stderr)
+    days = days or from_page(user)
+    if not days:
+        sys.exit("no contribution data found")
+    parsed = sorted((dt.date.fromisoformat(d), lvl) for d, lvl in days)
+    first = parsed[0][0]
+    sunday = first - dt.timedelta(days=(first.weekday() + 1) % 7)
+    return {((d - sunday).days // 7, (d.weekday() + 1) % 7): lvl for d, lvl in parsed}
+
+
+# ---- scenery ----------------------------------------------------------------
+def pts(p):
+    return "M" + "L".join(f"{x:.1f} {y:.1f}" for x, y in p) + "Z"
+
+
+def box(x, w, h, y=0):
+    return f"M{x - w / 2:.1f} {y}v{-h}h{w}v{h}z"
+
+
+def tower(x, w, h, roof=0):
+    d = box(x, w, h) + box(x, w * 1.25, 7, -h)
+    n = w * 1.25 / 7
+    for i in range(4):
+        d += box(x - w * .625 + n * (2 * i + .5), n, 5, -h - 7)
+    if roof:
+        d += pts([(x - w * .6, -h - 7), (x, -h - 7 - roof), (x + w * .6, -h - 7)])
+    return d
+
+
+def castle():
+    d = box(0, 300, 58)
+    for i in range(18):
+        d += box(-145 + i * 17, 9, 8, -58)
+    for t in [(-150, 38, 104), (150, 40, 96, 58), (-82, 34, 140, 64), (-10, 104, 138),
+              (38, 46, 206), (20, 24, 238, 46), (84, 32, 150, 70), (-36, 18, 172, 44)]:
+        d += tower(*t)
+    return d
+
+
+def hills(y, a, seed, base, step=54, width=W):
+    r = random.Random(seed)
+    p = [(-10, base)]
+    x = -10
+    while x < width + step:
+        n = math.sin(x * .011 + seed) * .5 + math.sin(x * .027 + seed * 2) * .3 + (r.random() - .5) * .5
+        p.append((x, y - a * (.5 + n * .6)))
+        x += step
+    return pts(p + [(width + 70, base)])
+
+
+def flag(x, y, w, h, color, delay=0):
+    def shape(s):
+        return (f"M{x} {y}Q{x - w * .3:.1f} {y - s:.1f} {x - w * .55:.1f} {y + s * .6:.1f}T{x - w} {y + s:.1f}"
+                f"L{x - w * .76:.1f} {y + h * .5:.1f}L{x - w} {y + h + s:.1f}"
+                f"Q{x - w * .72:.1f} {y + h - s:.1f} {x - w * .45:.1f} {y + h + s * .5:.1f}T{x} {y + h}Z")
+    s = h * .2
+    return (f'<path fill="{color}" d="{shape(s)}"><animate attributeName="d" dur="2.6s" begin="{-delay}s" '
+            f'repeatCount="indefinite" calcMode="spline" keyTimes="0;.5;1" keySplines=".4 0 .6 1;.4 0 .6 1" '
+            f'values="{shape(s)};{shape(-s)};{shape(s)}"/></path>')
+
+
+SOLDIER = ("M-9-84L-3-88 7-87 12-82 10-56 16-28 9-26 18-2 26-2 26 2 10 2 2-26-4-26-16-2-8-2-8 2-25 2-14-28-9-56Z"
+           "M-8-83L-5-97-3-105 4-111 9-103 11-96 12-84ZM5-82Q14-90 23-82 24-62 14-41 4-62 5-82Z")
+SPEAR = "M8-30L31-150 29-151 34-166 36-150 34-149 11-30Z"
+HORSE = ("M-60-84C-40-98-10-86 14-90 28-94 38-112 50-130 54-138 62-141 67-139L68-147 73-138C82-131 90-118 96-110 "
+         "98-103 91-100 86-103 80-108 74-112 69-113 63-106 58-92 54-76L52-34 36-26 24-50-22-50-38-26-58-30-63-78Z"
+         "M-60-84C-78-90-88-70-86-38-78-52-72-64-62-70Z"
+         "M36-40L44-2 51-2 51 2 39 2 28-40ZM26-40L31-2 38-2 38 2 26 2 18-40ZM-36-44L-41-2-34-2-34 2-47 2-50-44Z"
+         "M-46-44L-57-2-50-2-50 2-63 2-58-44Z"
+         "M-1-124L-12-122-29-100-40-72-20-78-10-88 8-88 10-119ZM1-134A6.5 8 0 1 1 1-133ZM-8-121L-5-142 4-151 12-134 12-121Z"
+         "M8-62L9-200 12-200 12-62ZM-6-92L10-88 16-52 6-50Z")
+
+
+def rider(color, shift=""):
+    parts = "".join(f'<path d="M{p}"/>' for p in HORSE.split("M")[1:])
+    return f'<g fill="{color}" {shift}>{parts}</g>'
+
+
+def mist(y, h, dur, opacity):
+    return (f'<g opacity="{opacity}"><ellipse cx="200" cy="{y}" rx="420" ry="{h}" fill="url(#m)"/>'
+            f'<ellipse cx="760" cy="{y + 6}" rx="380" ry="{h}" fill="url(#m)"/>'
+            f'<animateTransform attributeName="transform" type="translate" dur="{dur}s" repeatCount="indefinite" '
+            f'values="-60 0;60 0;-60 0"/></g>')
+
+
+def army(x0, x1, y, scale, color, seed, facing=1):
+    r, out, x = random.Random(seed), [], x0
+    while x < x1:
+        s = scale * r.uniform(.94, 1.06)
+        out.append(f'<use href="#s{1 if r.random() < .6 else 0}" '
+                   f'transform="translate({x:.1f} {y + r.uniform(-1.5, 1.5):.1f}) scale({s * facing:.3f} {s:.3f})"/>')
+        x += scale * r.uniform(34, 50)
+    return (f'<g fill="{color}">{"".join(out)}<animateTransform attributeName="transform" type="translate" '
+            f'dur="{r.uniform(3, 4):.1f}s" repeatCount="indefinite" values="0 0;{2.4 * facing} -.8;0 0"/></g>')
+
+
+DEFS = (f'<g id="s0"><path d="{SOLDIER}"/></g><g id="s1"><path d="{SOLDIER}{SPEAR}"/></g>'
+        '<radialGradient id="m"><stop stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>')
+
+
+def banner():
+    h = 340
+    birds = "".join(
+        f'<path d="M-8-3L-2 0 0 1.5 2 0 8-3" fill="none" stroke="#59635f" stroke-width="1.6">'
+        f'<animateMotion dur="{d}s" begin="-{b}s" repeatCount="indefinite" path="M{x} {y}q90-46 180 0t-180 0"/></path>'
+        for d, b, x, y in [(17, 0, 560, 70), (21, 5, 600, 92), (19, 9, 530, 104), (24, 3, 640, 58)])
+    return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {h}" width="{W}" height="{h}" role="img" aria-label="Omar Elnamla">
+<defs>{DEFS}<linearGradient id="k" x2="0" y2="1"><stop stop-color="#869c9d"/><stop offset=".75" stop-color="#e2e1d3"/></linearGradient>
+<radialGradient id="u"><stop stop-color="#fffaf0"/><stop offset=".16" stop-color="#fff6e4" stop-opacity=".7"/><stop offset="1" stop-color="#fff6e4" stop-opacity="0"/></radialGradient>
+<clipPath id="c"><rect width="{W}" height="{h}" rx="10"/></clipPath></defs><g clip-path="url(#c)">
+<path fill="url(#k)" d="M0 0h{W}v{h}H0z"/><circle cx="560" cy="110" r="150" fill="url(#u)"/>
+<path fill="#c0c5bd" d="{hills(206, 74, 1, h, 66)}"/><path fill="#a9b0a9" d="{hills(222, 50, 4, h)}"/>
+<g transform="translate(640 226) scale(.74)" fill="#8a928d"><path d="M-330 60C-210 40-190-4-150-4H150C200 0 240 44 340 60Z"/><path d="{castle()}"/></g>
+{flag(660, 43, 20, 10, RED, .4)}{birds}{mist(232, 26, 31, .8)}
+<path fill="#6f7975" d="{hills(252, 10, 7, h, 80)}"/>{army(20, W, 262, .2, "#59635f", 3)}{mist(264, 18, 23, .6)}
+<path fill="#39423f" d="{hills(282, 6, 9, h, 90)}"/>
+{army(330, 560, 299, .5, "#1a2222", 5)}{army(602, W + 30, 299, .5, "#1a2222", 8, -1)}
+<path stroke="#151c1d" stroke-width="2" d="M470 300V206M716 300V206M806 300V206"/>{flag(470, 207, 32, 18, RED)}{flag(716, 207, 32, 18, "#5d6663", 1)}{flag(806, 207, 32, 18, "#5d6663", .6)}
+<path fill="{INK}" d="M0 299Q240 294 470 299T{W} 298V{h}H0Z"/>
+<g transform="translate(214 300) scale(.68)">{rider("#dcdacd", 'transform="translate(1.6 -1.6)"')}{rider(INK)}</g>{flag(221, 165, 46, 23, RED, .8)}
+<text x="36" y="94" fill="{INK}" font-family="Georgia,'Times New Roman',serif" font-size="70" textLength="430">Omar Elnamla</text>
+<text x="39" y="124" fill="{INK}" font-family="Georgia,'Times New Roman',serif" font-size="18">Business and systems analysis</text>
+</g></svg>'''
+
+
+# ---- serpent ----------------------------------------------------------------
+CELL, PITCH, GX, GY = 11, 14.8, 38, 176
+
+
+def centre(c, r):
+    return GX + c * PITCH, GY + r * PITCH
+
+
+def go(path, target):
+    """Walk to the target square by square, never doubling straight back."""
+    while path[-1] != target:
+        (pc, pr), (c, r) = path[-2], path[-1]
+        ahead, back = (c - pc, r - pr), (pc, pr)
+        want = []
+        if target[0] != c:
+            want.append((c + (1 if target[0] > c else -1), r))
+        if target[1] != r:
+            want.append((c, r + (1 if target[1] > r else -1)))
+        want = [p for p in want if p != back]
+        if not want:                                     # the target is right behind: turn first
+            want = [(c, r + (1 if r < 3 else -1))] if ahead[0] else [(c + (1 if c < 3 else -1), r)]
+        path.append(want[0])
+        yield path[-1]
+
+
+def route(grid):
+    """Visit the nearest remaining square each time. Returns cells and the food set."""
+    food = {p for p, lvl in grid.items() if lvl}
+    left, path = set(food), [(-4, 3), (-3, 3)]
+    while left:
+        c, r = path[-1]
+        for cell in go(path, min(left, key=lambda p: (abs(p[0] - c) + abs(p[1] - r), p))):
+            left.discard(cell)
+    return path, food
+
+
+def serpent(grid):
+    h = 300
+    path, food = route(grid)
+    cols = max(c for c, _ in grid) + 1
+    n = max(1, len(food))
+    first, last = 34.0, min(460.0, 34 + max(n * 13, 270))  # body length, start and end
+    c, r = path[-1]
+    lap = 6 if r < 3 else 0                              # one lap to show how big it got
+    for stop in [(min(c, cols - 1), lap), (3, lap), (3, 3), (cols + 4 + math.ceil(last / PITCH), 3)]:
+        list(go(path, stop))
+
+    # soft corners are a little shorter than square ones, so measure the real distance
+    rad, dist = 6, [0.0]
+    for k in range(1, len(path)):
+        bend = 0
+        if k + 1 < len(path):
+            a, b, e = path[k - 1:k + 2]
+            bend = (b[0] - a[0] != e[0] - b[0]) or (b[1] - a[1] != e[1] - b[1])
+        dist.append(dist[-1] + PITCH - (rad * .3768 if bend else 0))
+    total = dist[-1]
+    seconds = min(60, max(18, total / 120))
+    dur = f'dur="{seconds:.2f}s" repeatCount="indefinite"'
+
+    eaten, times, lengths, growth = {}, [0.0], [first], [0.0]
+    for i, p in enumerate(path):
+        if p in food and p not in eaten:
+            eaten[p] = dist[i] / total
+            g = len(eaten) / n
+            if eaten[p] > times[-1]:
+                times.append(eaten[p])
+                growth.append(g)
+                lengths.append(first + (last - first) * g)
+    times.append(1.0)
+    growth.append(growth[-1])
+    lengths.append(lengths[-1])
+    kt = ";".join(f"{t:.4f}" for t in times)
+
+    # straight runs joined by soft corners, so the body bends like a snake
+    xy = [centre(*p) for p in path]
+    d = f"M{xy[0][0]:.1f} {xy[0][1]:.1f}"
+    for a, b, e in zip(xy, xy[1:], xy[2:]):
+        if abs((b[0] - a[0]) * (e[1] - b[1]) - (b[1] - a[1]) * (e[0] - b[0])) > 1:
+            u = [(b[j] - a[j]) / PITCH for j in (0, 1)]
+            v = [(e[j] - b[j]) / PITCH for j in (0, 1)]
+            d += (f"L{b[0] - u[0] * rad:.1f} {b[1] - u[1] * rad:.1f}"
+                  f"Q{b[0]:.1f} {b[1]:.1f} {b[0] + v[0] * rad:.1f} {b[1] + v[1] * rad:.1f}")
+    d += f"L{xy[-1][0]:.1f} {xy[-1][1]:.1f}"
+
+    def body(color, share, thin, thick):
+        """One layer: a dash that slides along the route, lengthens and thickens."""
+        ln = [v * share for v in lengths]
+        far = total * 2
+        arr = ";".join(f"{v:.1f} {far:.0f}" for v in ln)
+        off = ";".join(f"{v - t * total:.1f}" for v, t in zip(ln, times))
+        wid = ";".join(f"{thin + (thick - thin) * g:.2f}" for g in growth)
+        return (f'<use href="#r" stroke="{color}" stroke-width="{thin}" stroke-dasharray="{ln[0]:.1f} {far:.0f}" stroke-dashoffset="{ln[0]:.1f}">'
+                f'<animate attributeName="stroke-dasharray" {dur} keyTimes="{kt}" values="{arr}"/>'
+                f'<animate attributeName="stroke-dashoffset" {dur} keyTimes="{kt}" values="{off}"/>'
+                f'<animate attributeName="stroke-width" {dur} keyTimes="{kt}" values="{wid}"/></use>')
+
+    squares = []
+    for (col, row), lvl in sorted(grid.items()):
+        x, y = centre(col, row)
+        at = f'x="{x - CELL / 2:.1f}" y="{y - CELL / 2:.1f}"'
+        squares.append(f'<rect {at} fill="{FOOD[0]}"/>')
+        if lvl:
+            t = eaten[(col, row)]
+            squares.append(
+                f'<rect {at} fill="{FOOD[lvl]}"><animate attributeName="opacity" {dur} calcMode="linear" '
+                f'keyTimes="0;{max(t - .002, .0001):.4f};{min(t + .002, .97):.4f};.98;1" values="1;1;0;0;1"/></rect>')
+
+    sizes = ";".join(f"{.72 + .5 * g:.3f}" for g in growth)
+    jaw = lambda a: (f'<animateTransform attributeName="transform" type="rotate" dur=".55s" repeatCount="indefinite" '
+                     f'values="0;{a};0"/>')
+    head = f'''<g><animateMotion {dur} rotate="auto" calcMode="linear"><mpath href="#r"/></animateMotion><g>
+<animateTransform attributeName="transform" type="scale" {dur} keyTimes="{kt}" values="{sizes}"/>
+<path d="M10 0H19L23-2.4M19 0L23 2.4" fill="none" stroke="{FOOD[4]}" stroke-width="1.3"><animate attributeName="opacity" dur="1.1s" repeatCount="indefinite" calcMode="discrete" values="1;0;1;0"/></path>
+<g>{jaw(-15)}<path d="M-8 0V-6.4Q0-9.6 7-6 13-3.6 14 0Z" fill="{BONE}" stroke="{INK}" stroke-width="1.2"/></g>
+<g>{jaw(15)}<path d="M-8 0V6.4Q0 9.6 7 6 13 3.6 14 0Z" fill="{BONE}" stroke="{INK}" stroke-width="1.2"/></g>
+<path d="M-9-5.2H-3V5.2H-9Z" fill="{BONE}"/><ellipse cx="4" cy="-4.4" rx="1.9" ry="1.4" fill="{RED}"/><ellipse cx="4" cy="4.4" rx="1.9" ry="1.4" fill="{RED}"/></g></g>'''
+
+    layers = "".join(body(color, share, thin, thick) for color, share, thin, thick in [
+        ("#8a8578", 1, 2.4, 4), ("#9d9789", .94, 3.4, 5.8), ("#b0aa9b", .87, 4.2, 7.4),
+        ("#c4bdad", .8, 4.9, 8.8), ("#d8d1c1", .72, 5.4, 10), (BONE, .64, 5.8, 10.8)])
+    lit = "".join(f'<path fill="#ffc978" d="M{x} {y}h3v6h-3z"/>' for x, y in
+                  [(36, -190), (36, -160), (-84, -128), (82, -138), (-14, -120), (8, -120)])
+    return f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {h}" width="{W}" height="{h}" role="img" aria-label="A serpent eats my GitHub contributions and grows with each one">
+<defs>{DEFS}<path id="r" pathLength="{total:.1f}" d="{d}" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+<linearGradient id="k" x2="0" y2="1"><stop stop-color="#2c2630"/><stop offset=".5" stop-color="#b0623f"/></linearGradient>
+<clipPath id="c"><rect width="{W}" height="{h}" rx="10"/></clipPath>
+<mask id="b" maskUnits="userSpaceOnUse" x="0" y="0" width="{W}" height="{h}">{body("#fff", .8, 2.6, 6)}</mask></defs><g clip-path="url(#c)">
+<path fill="url(#k)" d="M0 0h{W}v{h}H0z"/><path fill="#8b4f3b" d="{hills(104, 44, 2, h, 60)}"/>
+<g transform="translate(650 126) scale(.37)" fill="#5d3a33"><path d="M-330 60C-210 40-190-4-150-4H150C200 0 240 44 340 60Z"/><path d="{castle()}"/>{lit}</g>
+{mist(126, 16, 27, .18)}<path fill="#3d2a29" d="{hills(136, 10, 6, h, 80)}"/>{army(-6, W, 146, .22, "#241c1d", 4)}
+{flag(150, 112, 18, 10, RED)}{flag(420, 112, 18, 10, RED, 1)}<path stroke="#241c1d" stroke-width="1.4" d="M150 148V111M420 148V111"/>
+<path fill="{INK}" d="M0 148Q220 143 430 148T{W} 147V{h}H0Z"/>
+<g stroke="none">{"".join(squares).replace("<rect ", f'<rect width="{CELL}" height="{CELL}" rx="2" ')}</g>
+<g>{body(INK, 1, 5, 8)}{body(INK, .8, 7.4, 13)}{layers}
+<g mask="url(#b)"><use href="#r" stroke="#56605c" stroke-width="5" stroke-linecap="butt" stroke-dasharray="3.4 6.6"><animate attributeName="stroke-dashoffset" {dur} values="0;{-total:.1f}"/></use></g></g>
+{head}</g></svg>'''
+
+
+def main():
+    if len(sys.argv) != 3:
+        sys.exit("usage: profile_art.py <github-user> <output-folder>")
+    user, folder = sys.argv[1:]
+    os.makedirs(folder, exist_ok=True)
+    for name, svg in (("banner", banner()), ("serpent", serpent(load_grid(user)))):
+        with open(os.path.join(folder, f"{name}.svg"), "w", encoding="utf-8") as f:
+            f.write(svg)
+        print(f"wrote {name}.svg, {len(svg) // 1024} KB")
+
+
+if __name__ == "__main__":
+    main()
