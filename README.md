@@ -2,7 +2,7 @@
 
 I'm a software engineering student at Universiti Teknologi Malaysia, looking for **business analyst** and **systems analyst** roles. I find out what a system must do, write it down clearly, and help build it.
 
-<p align ="center"> [Portfolio](https://omarelnamla.github.io) <p>
+<h3 align="center"><a href="https://omarelnamla.github.io">Portfolio</a></h3>
 
 ## Selected work
 
@@ -23,27 +23,27 @@ Interviews · Surveys · Use cases · URD · SRS
 
 **Modelling & design**
 
-<img src="https://skillicons.dev/icons?i=figma&theme=dark" alt="Figma" />
+<p><img src="https://skillicons.dev/icons?i=figma&theme=dark" alt="Figma" /></p>
 
 BPMN · UML · ERDs
 
 **Data**
 
-<img src="https://skillicons.dev/icons?i=mysql,postgres&theme=dark" alt="MySQL, PostgreSQL" />
+<p><img src="https://skillicons.dev/icons?i=mysql,postgres&theme=dark" alt="MySQL, PostgreSQL" /></p>
 
 SQL · Tableau · Alteryx
 
 **Programming languages**
 
-<img src="https://skillicons.dev/icons?i=java,cs,cpp,php,js,ts,py,dart&theme=dark" alt="Java, C#, C++, PHP, JavaScript, TypeScript, Python, Dart" />
+<p><img src="https://skillicons.dev/icons?i=java,cs,cpp,php,js,ts,py,dart&theme=dark" alt="Java, C#, C++, PHP, JavaScript, TypeScript, Python, Dart" /></p>
 
 **Web, apps & backend**
 
-<img src="https://skillicons.dev/icons?i=html,css,flutter,spring,supabase&theme=dark" alt="HTML, CSS, Flutter, Spring Boot, Supabase" />
+<p><img src="https://skillicons.dev/icons?i=html,css,flutter,spring,supabase&theme=dark" alt="HTML, CSS, Flutter, Spring Boot, Supabase" /></p>
 
 **Teamwork**
 
-<img src="https://skillicons.dev/icons?i=git,github&theme=dark" alt="Git, GitHub" />
+<p><img src="https://skillicons.dev/icons?i=git,github&theme=dark" alt="Git, GitHub" /></p>
 
 Jira · Trello
 
